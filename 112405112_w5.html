@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德語互動學習卡 Pro - 粉嫩版</title>
+    <style>
+        :root {
+            --de-gold: #ffce00;
+            --de-red: #dd0000;
+            --de-black: #333;
+            /* 定義粉嫩色系背景 */
+            --bg-greeting: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); /* 柔和白灰 */
+            --bg-numbers: linear-gradient(120deg, #fff1eb 0%, #ace0f9 100%); /* 粉藍 */
+            
+            /* 分類 1 的卡片背面顏色 */
+            --card-back-greeting: #fff5f5; /* 極淡粉紅 */
+            /* 分類 2 的卡片背面顏色 */
+            --card-back-numbers: #f0f9ff; /* 極淡藍 */
+            
+            --transition-speed: 0.5s;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            /* 背景淡入淡出過場 */
+            transition: background 0.8s ease;
+            background: var(--bg-greeting); /* 預設背景 */
+        }
+
+        h1 {
+            color: #444;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.05);
+        }
+
+        /* 控制面板 */
+        .controls {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(5px);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 650px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            font-size: 14px;
+            background: white;
+            outline: none;
+        }
+
+        .tab-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        button.tab-btn {
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            background-color: #eee;
+            color: #555;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* 打招呼按鈕激活樣式 */
+        button.tab-btn.active.greeting {
+            background-color: #ffb6c1; /* 淺粉紅 */
+            color: white;
+        }
+
+        /* 數字按鈕激活樣式 */
+        button.tab-btn.active.numbers {
+            background-color: #87cefa; /* 淺天藍 */
+            color: white;
+        }
+
+        /* 卡片區域 */
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 30px;
+            width: 100%;
+            max-width: 1100px;
+            padding-bottom: 40px;
+        }
+
+        .card {
+            height: 280px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-radius: 20px;
+        }
+
+        .card.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            box-sizing: border-box;
+            background: white;
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        /* 初始背面顏色 (會被 JS 動態覆蓋) */
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        /* 內容樣式 */
+        .card-front .top-row {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .german-word {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--de-black);
+            margin-bottom: 8px;
+            letter-spacing: -1px;
+        }
+
+        .phonetic {
+            font-size: 1.1rem;
+            color: #888;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .meaning {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--de-red);
+            margin-bottom: 15px;
+        }
+
+        .example {
+            font-size: 1rem;
+            color: #555;
+            text-align: center;
+            line-height: 1.5;
+            border-top: 1px solid rgba(0,0,0,0.05);
+            padding-top: 15px;
+            width: 100%;
+        }
+
+        .example strong {
+            color: #333;
+        }
+
+        .flip-hint {
+            position: absolute;
+            bottom: 15px;
+            color: #bbb;
+            font-size: 0.8rem;
+        }
+
+        /* 發音按鈕 */
+        .audio-btn {
+            background: rgba(0,0,0,0.03);
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            color: #555;
+        }
+
+        .audio-btn:hover {
+            background: var(--de-gold);
+            color: white;
+            transform: scale(1.05);
+        }
+
+    </style>
+</head>
+<body id="mainBody">
+
+    <h1>🇩🇪 德語互動學習卡</h1>
+
+    <div class="controls">
+        <div class="control-group">
+            <label>分類：</label>
+            <div class="tab-container">
+                <button class="tab-btn active greeting" onclick="switchCategory('greeting')">👋 打招呼</button>
+                <button class="tab-btn numbers" onclick="switchCategory('numbers')">🔢 數字</button>
+            </div>
+        </div>
+        <div class="control-group">
+            <label for="rateSelect">語速：</label>
+            <select id="rateSelect">
+                <option value="0.5">慢速 (0.5x)</option>
+                <option value="1" selected>普通 (1x)</option>
+                <option value="1.2">快速 (1.2x)</option>
+            </select>
+        </div>
+    </div>
+
+    <div id="cardContainer" class="container">
+        </div>
+
+    <script>
+        const vocabulary = {
+            greeting: {
+                bodyBg: "linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%)", // 柔和白灰
+                cardBackBg: "#fff5f5", // 淡粉紅
+                btnClass: "greeting",
+                data: [
+                    { word: "Hallo", ipa: "[ˈhaloː]", mean: "你好", ex: "Hallo! Wie geht's? (你好！你好嗎？)" },
+                    { word: "Guten Morgen", ipa: "[ˌɡuːtn̩ ˈmɔrɡn̩]", mean: "早安", ex: "Guten Morgen, Mama! (早安，媽媽！)" },
+                    { word: "Guten Tag", ipa: "[ˌɡuːtn̩ ˈtaːk]", mean: "日安/你好", ex: "Guten Tag, Herr Schmidt. (日安，施密特先生。)" },
+                    { word: "Guten Abend", ipa: "[ˌɡuːtn̩ ˈaːbənt]", mean: "晚安 (見面)", ex: "Guten Abend allerseits. (大家晚安。)" },
+                    { word: "Tschüss", ipa: "[tʃʏs]", mean: "再見", ex: "Tschüss, bis morgen! (再見，明天見！)" }
+                ]
+            },
+            numbers: {
+                bodyBg: "linear-gradient(120deg, #fff1eb 0%, #ace0f9 100%)", // 粉藍
+                cardBackBg: "#f0f9ff", // 淡藍
+                btnClass: "numbers",
+                data: [
+                    { word: "Eins", ipa: "[aɪ̯ns]", mean: "一", ex: "Eins plus eins ist zwei. (一加一等於二。)" },
+                    { word: "Zwei", ipa: "[tsvaɪ̯]", mean: "二", ex: "Ich habe zwei Katzen. (我有兩隻貓。)" },
+                    { word: "Drei", ipa: "[draɪ̯]", mean: "三", ex: "Alle guten Dinge sind drei. (好事成三 / 事不過三。)" },
+                    { word: "Vier", ipa: "[fiːɐ̯]", mean: "四", ex: "Das Auto hat vier Räder. (這輛汽車有四個輪子。)" },
+                    { word: "Fünf", ipa: "[fʏnf]", mean: "五", ex: "Fünf Euro, bitte. (請付五歐元。)" }
+                ]
+            }
+        };
+
+        function speak(text, event) {
+            // 阻止卡片翻轉觸發
+            if (event) event.stopPropagation();
+            
+            // 先停止之前的發音
+            window.speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'de-DE';
+            utterance.rate = document.getElementById('rateSelect').value;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function flipCard(element) {
+            element.classList.toggle('is-flipped');
+        }
+
+        function switchCategory(catKey) {
+            const catData = vocabulary[catKey];
+            
+            // 1. 改變網頁背景顏色
+            document.getElementById('mainBody').style.background = catData.bodyBg;
+
+            // 2. 更新按鈕樣式
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'greeting', 'numbers');
+                // 重新加上對應的 active 顏色類別
+                if(btn.innerText.includes('打招呼') && catKey === 'greeting') {
+                    btn.classList.add('active', 'greeting');
+                } else if (btn.innerText.includes('數字') && catKey === 'numbers') {
+                    btn.classList.add('active', 'numbers');
+                }
+            });
+
+            // 3. 生成卡片
+            const container = document.getElementById('cardContainer');
+            container.innerHTML = ''; // 清空
+
+            catData.data.forEach(item => {
+                const cardHtml = `
+                    <div class="card" onclick="flipCard(this)">
+                        <div class="card-inner">
+                            <div class="card-front">
+                                <div class="top-row">
+                                    <button class="audio-btn" onclick="speak('${item.word.replace("'", "\\'")}', event)">🔊</button>
+                                </div>
+                                <div class="german-word">${item.word}</div>
+                                <div class="phonetic">${item.ipa}</div>
+                                <div class="flip-hint">點擊翻面</div>
+                            </div>
+                            <div class="card-back" style="background-color: ${catData.cardBackBg}; border-color: ${catData.cardBackBg === '#fff5f5' ? '#ffdadb' : '#d0e9ff'}">
+                                <div class="meaning">${item.mean}</div>
+                                <div class="example">
+                                    <strong>例句：</strong><br>
+                                    ${item.ex}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+        }
+
+        // 初始化
+        window.onload = () => switchCategory('greeting');
+    </script>
+</body>
+</html>
